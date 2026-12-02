@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Skyward Lanterns — Daily Twilight Arcade</title>
+  <meta name="description" content="Guide a glowing paper lantern from midnight indigo to golden sunrise. Daily seeded challenges, endless ascents, and procedural chimes." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <main class="stage-frame" aria-label="Skyward Lanterns Game">
+      <canvas id="gameCanvas" width="480" height="760"></canvas>
+
+      <!-- Top In-Game HUD -->
+      <header id="hud" class="hud hidden" aria-live="polite">
+        <div class="hud-left">
+          <div class="stat-pill">
+            <span class="stat-label" id="modeBadge">DAILY</span>
+            <span class="stat-value" id="scoreValue">0</span>
+          </div>
+          <div class="combo-pill hidden" id="comboPill">
+            <span id="comboValue">x1</span>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <div class="sunrise-track" title="Sky Progress">
+            <div class="sunrise-fill" id="progressFill"></div>
+          </div>
+          <div class="progress-caption" id="progressCaption">0% Sunrise</div>
+        </div>
+
+        <div class="hud-right">
+          <div class="petals" id="petalsDisplay" aria-label="Flame Petals"></div>
+          <button type="button" class="icon-btn" id="muteBtn" title="Toggle Sound (M)" aria-label="Toggle Sound">🔊</button>
+          <button type="button" class="icon-btn" id="pauseBtn" title="Pause (P)" aria-label="Pause Game">⏸</button>
+        </div>
+      </header>
+
+      <!-- Bottom Breeze Meter + Touch Boost -->
+      <div id="bottomHud" class="bottom-hud hidden">
+        <div class="breeze-wrap" title="Updraft Breeze (Space)">
+          <span class="breeze-label">BREEZE</span>
+          <div class="breeze-track">
+            <div class="breeze-fill" id="breezeFill"></div>
+          </div>
+        </div>
+        <button type="button" id="touchBoostBtn" class="touch-boost-btn">▲ Updraft</button>
+      </div>
+
+      <!-- Title / Start Overlay -->
+      <section id="menuOverlay" class="overlay">
+        <div class="panel">
+          <div class="top-bar-actions">
+            <span class="date-chip" id="todayChip">Today</span>
+            <button type="button" class="icon-btn" id="menuMuteBtn" title="Toggle Sound (M)" aria-label="Toggle Sound">🔊</button>
+          </div>
+
+          <div class="emblem" aria-hidden="true">🏮</div>
+          <h1 class="game-title">Skyward Lanterns</h1>
+          <p class="game-subtitle">Carry warmth through the night sky until golden dawn.</p>
+
+          <div class="mode-grid">
+            <button type="button" id="startDailyBtn" class="mode-card primary">
+              <div class="mode-header">
+                <span class="mode-title">☀ Daily Ascent</span>
+                <span class="mode-tag">Seeded</span>
+              </div>
+              <p class="mode-desc">Same sky for everyone today. Reach 100% Sunrise!</p>
+              <div class="mode-meta" id="dailyMeta">Best: — · Streak: 0</div>
+            </button>
+
+            <button type="button" id="startEndlessBtn" class="mode-card">
+              <div class="mode-header">
+                <span class="mode-title">✨ Endless Sky</span>
+                <span class="mode-tag">Arcade</span>
+              </div>
+              <p class="mode-desc">Climb past the dawn as winds grow bolder.</p>
+              <div class="mode-meta" id="endlessMeta">High Score: 0</div>
+            </button>
+          </div>
+
+          <div class="controls-guide">
+            <div><strong>Move:</strong> Arrow Keys / WASD / Mouse or Touch</div>
+            <div><strong>Updraft Boost:</strong> Spacebar / Click &amp; Hold / ▲ Button</div>
+            <div><strong>Goal:</strong> Catch warm sparks &amp; ignite drifting lanterns. Dodge rain &amp; storm gusts.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section id="pauseOverlay" class="overlay hidden">
+        <div class="panel compact">
+          <h2>Resting on the Breeze</h2>
+          <p class="game-subtitle">Take a breath. The sky waits for you.</p>
+          <div class="btn-stack">
+            <button type="button" id="resumeBtn" class="action-btn primary">Resume Ascent</button>
+            <button type="button" id="restartFromPauseBtn" class="action-btn">Restart Run</button>
+            <button type="button" id="menuFromPauseBtn" class="action-btn subtle">Back to Title</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Over / Victory Result Overlay -->
+      <section id="resultOverlay" class="overlay hidden">
+        <div class="panel">
+          <div class="result-badge" id="resultBadge">DAWN COMPLETE</div>
+          <h2 id="resultTitle">Golden Sunrise!</h2>
+          <p class="game-subtitle" id="resultSubtitle">Your lantern brought light to the horizon.</p>
+
+          <div class="score-hero">
+            <div class="hero-num" id="finalScore">0</div>
+            <div class="hero-label" id="newBestBanner"></div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span class="sb-val" id="statProgress">0%</span>
+              <span class="sb-lbl" id="statProgressLabel">Sunrise</span>
+            </div>
+            <div class="stat-box">
+              <span class="sb-val" id="statLit">0</span>
+              <span class="sb-lbl">Lanterns Lit</span>
+            </div>
+            <div class="stat-box">
+              <span class="sb-val" id="statCombo">x1</span>
+              <span class="sb-lbl">Max Combo</span>
+            </div>
+          </div>
+
+          <div id="dailyCardPreview" class="daily-preview hidden"></div>
+
+          <div class="btn-stack">
+            <button type="button" id="copyDailyBtn" class="action-btn share hidden">📋 Copy Daily Result</button>
+            <button type="button" id="playAgainBtn" class="action-btn primary">Fly Again</button>
+            <button type="button" id="backToMenuBtn" class="action-btn subtle">Change Mode</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
